@@ -1,0 +1,2 @@
+# analysis/ scripts only (not in the installer); also needed by the tests
+numpy==2.4.5

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ info.project_name or project }} コメント一覧 – GH Design Explorer</title>
+<link rel="stylesheet" href="{{ asset('style.css') }}">
+<script type="importmap">{"imports": {"three": "{{ asset('vendor/three.module.min.js') }}", "ghde/orbit": "{{ asset('vendor/OrbitControls.js') }}", "ghde/lib3d": "{{ asset('lib3d.js') }}"}}</script>
+</head>
+<body>
+{% set page = 'comments' %}{% include "_projhead.html" %}
+
+<div class="explorer rvexplorer">
+<main class="rvpage" data-context="{{ context_url }}" data-project="{{ project }}" data-sheet="{{ url_for('sheet', project=project) }}">
+  <p class="rvsummary" id="rvSummary"></p>
+  <div class="seg rvtabs" role="tablist" aria-label="表示">
+    <button type="button" role="tab" data-tab="comments" aria-controls="rvTabComments">コメント <span class="rvtabn" id="rvTabN"></span></button><button type="button" role="tab" data-tab="ratings" aria-controls="rvTabRatings">評価の一覧</button>
+  </div>
+  <section class="rvsection" id="rvTabComments" role="tabpanel">
+    <div id="rvListFilters" class="rvfilters"></div>
+    <p class="count" id="rvCount"></p>
+    <ol id="rvComments" class="rvcomments"></ol>
+  </section>
+  <section class="rvsection" id="rvTabRatings" role="tabpanel" hidden>
+    <p class="count">行を押すと右に表示、見出しを押すと並べ替えます。</p>
+    <div id="rvRatings" class="rvtablewrap"></div>
+  </section>
+</main>
+{% include "_detail.html" %}
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script>window.GHDE_MODELS = {{ model_views | tojson }};</script>
+<script src="{{ asset('app.js') }}"></script>
+<script src="{{ asset('dpane.js') }}"></script>
+<script src="{{ asset('review.js') }}"></script>
+<script src="{{ asset('splitter.js') }}"></script>
+<script type="module" src="{{ asset('sheet3d.js') }}"></script>
+</body>
+</html>

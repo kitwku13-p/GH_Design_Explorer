@@ -1,0 +1,15 @@
+backup/
+logs/
+graphify-out/
+__pycache__/
+CLAUDE-SECURITY-*/
+*.tmp
+.playwright-mcp/
+.impeccable/hook.cache.json
+
+# personal settings and generated output (config.example.json is the template)
+config.json
+data/
+installer/Output/
+installer/build/
+lib/

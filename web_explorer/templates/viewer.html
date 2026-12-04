@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ model_id }} 3D – {{ info.project_name or project }} – GH Design Explorer</title>
+<link rel="stylesheet" href="{{ asset('style.css') }}">
+<script type="importmap">{"imports": {"three": "{{ asset('vendor/three.module.min.js') }}", "ghde/orbit": "{{ asset('vendor/OrbitControls.js') }}", "ghde/lib3d": "{{ asset('lib3d.js') }}"}}</script>
+</head>
+<body class="viewer-page">
+<header class="bar">
+  <div class="title">
+    <a class="back" href="{{ url_for('sheet', project=project) }}" title="コンタクトシート">← シート</a>
+    <h1><span id="mid">{{ model_id }}</span> <span class="count">{{ info.project_name or project }}</span></h1>
+  </div>
+  <div class="controls">
+    <button class="btn" id="prev" title="前のモデル（←）">← 前</button>
+    <button class="btn" id="next" title="次のモデル（→）">次 →</button>
+    {% set page = 'viewer' %}{% include "_nav.html" %}
+    <span id="bridge" class="bridge" title="Rhino Bridge">Rhino: 確認中…</span>
+  </div>
+</header>
+
+<main class="viewer" data-project="{{ project }}" data-model="{{ model_id }}"
+      data-context="{{ url_for('context_glb', project=project) if has_context else '' }}">
+  <div class="stage" id="stage" role="img" aria-label="3D モデル（ドラッグで回転、ホイールでズーム、右ドラッグで移動）">
+    <div class="vtools">
+      <div class="vgroup" id="views" aria-label="視点"></div>
+      <div class="vgroup">
+        <label><input type="checkbox" id="tContext" checked> 敷地</label>
+        <label><input type="checkbox" id="tEdges" checked> エッジ</label>
+        <label><input type="checkbox" id="tWire"> ワイヤー</label>
+      </div>
+      <div class="vgroup parts3d" id="parts" aria-label="表示する形状" hidden></div>
+    </div>
+    <div class="vstatus" id="vstatus">読み込み中…</div>
+    <div class="vempty" id="vempty" hidden></div>
+    <div class="vhelp">ドラッグ: 回転 / 右ドラッグ: 移動 / ホイール: ズーム / F: 全体表示 / ← →: 前後のモデル</div>
+  </div>
+  <aside class="detail" id="vdetail"><p class="muted" role="status">案のデータを読み込んでいます…</p></aside>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="{{ asset('app.js') }}"></script>
+<script src="{{ asset('splitter.js') }}"></script>
+<script type="module" src="{{ asset('viewer.js') }}"></script>
+</body>
+</html>

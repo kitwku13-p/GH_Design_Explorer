@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>生成の進捗 - GH Design Explorer</title>
+<style>
+  :root { --bg: #f6f6f4; --card: #fff; --ink: #1d1d1b; --muted: #6b6b66; --line: #e2e1dc; --accent: #2f6fdb;
+          --ok: #1f8a4c; --bad: #c0392b; --warn: #a86400; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161615; --card: #20201e; --ink: #ecebe6; --muted: #9a9993; --line: #34332f; --accent: #7aa7ff;
+            --ok: #5cc98a; --bad: #ff7a6b; --warn: #f0b45a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.6 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 20px 16px 40px; }
+  .back { font-size: 13px; color: var(--accent); text-decoration: none; }
+  h1 { font-size: 20px; margin: 6px 0 2px; overflow-wrap: anywhere; }
+  .state { display: inline-block; font-size: 13px; font-weight: 600; padding: 1px 10px; border-radius: 99px;
+           border: 1px solid currentColor; }
+  .state.running { color: var(--accent); } .state.done { color: var(--ok); }
+  .state.stopped, .state.stale { color: var(--warn); } .state.error { color: var(--bad); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-top: 14px; }
+  .count { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .count small { font-size: 16px; color: var(--muted); font-weight: 500; }
+  .bar { height: 10px; border-radius: 99px; background: var(--line); overflow: hidden; margin: 10px 0 4px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .4s ease; }
+  .state.done ~ .card .bar i { background: var(--ok); }
+  dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; margin: 0; }
+  dt { font-size: 12px; color: var(--muted); }
+  dd { margin: 0; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  dd small { font-size: 12px; color: var(--muted); font-weight: 400; }
+  dd small.line { display: block; }
+  .msg { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; margin-top: 10px; }
+  .foot { font-size: 12px; color: var(--muted); margin-top: 14px; }
+  .foot a { color: var(--accent); }
+  .err { color: var(--bad); }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="./">← プロジェクト一覧</a>
+  <h1 id="name">生成の進捗</h1>
+  <span id="state" class="state">確認中…</span>
+  <div class="card" id="progress" hidden>
+    <div class="count"><span id="done">0</span> <small>/ <span id="total">0</span> モデル（<span id="pct">0</span>%）</small></div>
+    <div class="bar" role="progressbar" aria-labelledby="name" aria-valuemin="0" aria-valuemax="100"><i id="fill"></i></div>
+    <div class="msg" id="msg"></div>
+  </div>
+  <div class="card" id="numbers" hidden>
+    <dl>
+      <div><dt>完了予定</dt><dd id="eta">–</dd></div>
+      <div><dt>残り</dt><dd id="remaining">–</dd></div>
+      <div><dt>速度</dt><dd id="speed">–</dd></div>
+      <div><dt>経過</dt><dd id="elapsed">–</dd></div>
+      <div><dt>失敗</dt><dd id="failed">0</dd></div>
+      <div><dt>開始</dt><dd id="started">–</dd></div>
+    </dl>
+    <div class="msg" id="basis"></div>
+  </div>
+  <p class="foot"><span id="updated"></span> <span id="link"></span><br>10 秒ごとに自動で更新します。</p>
+</main>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const dur = (s) => {
+    s = Math.max(0, Math.round(s || 0));
+    const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, sec = s % 60;
+    return h ? h + "時間" + m + "分" : m ? m + "分" + String(sec).padStart(2, "0") + "秒" : sec + "秒";
+  };
+  const clock = (t) => {
+    const d = new Date(t * 1000), today = new Date().toDateString() === d.toDateString();
+    return (today ? "" : (d.getMonth() + 1) + "/" + d.getDate() + " ") +
+      String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  };
+  const LABEL = { running: "実行中", done: "完了", stopped: "停止しました", error: "エラー" };
+
+  function show(d) {
+    const r = d.run;
+    if (!r) { $("state").textContent = "まだ記録がありません"; $("state").className = "state"; return; }
+    const ago = Math.max(0, d.now - r.updated);
+    // Rhino reports every few models; silence far longer than a model takes means it stopped reporting
+    const stale = r.status === "running" && ago > Math.max(180, 5 * (r.sec_per_model || 0));
+    const st = stale ? "stale" : r.status;
+    $("name").textContent = (r.project_name || "プロジェクト") + " — " + (r.label || "生成");
+    $("state").textContent = stale ? "更新が途絶えています" : LABEL[r.status] || r.status;
+    $("state").className = "state " + st;
+    document.title = (r.status === "running" ? r.done + "/" + r.total + " " : "") + "生成の進捗 - GH Design Explorer";
+    const pct = r.total ? Math.floor(100 * r.done / r.total) : 0;
+    $("done").textContent = r.done; $("total").textContent = r.total; $("pct").textContent = pct;
+    $("fill").style.width = pct + "%";
+    document.querySelector(".bar").setAttribute("aria-valuenow", pct);
+    $("msg").textContent = r.status === "error" ? "" : r.message || "";
+    $("msg").className = "msg";
+    if (r.error) { $("msg").textContent = r.error; $("msg").className = "msg err"; }
+    const running = r.status === "running" && !stale;
+    $("eta").textContent = running && r.eta ? clock(r.eta) : r.status === "running" ? "–" : "終了";
+    $("remaining").textContent = running && r.remaining != null ? dur(r.remaining) : "–";
+    $("speed").innerHTML = r.sec_per_model
+      ? r.sec_per_model.toFixed(1) + " <small>秒/モデル</small><small class=\"line\">" + Math.round(3600 / r.sec_per_model) + " モデル/時</small>" : "–";
+    $("elapsed").textContent = dur(r.elapsed);
+    $("failed").textContent = r.failed || 0;
+    $("started").textContent = r.started ? clock(r.started) : "–";
+    $("basis").textContent = running && r.eta_basis ? "見積もり: " + r.eta_basis + "（実際の速さで補正）" : "";
+    $("updated").textContent = "Rhino からの最終更新: " + dur(ago) + "前。";
+    $("link").innerHTML = "";
+    if (r.public_url) {
+      const a = document.createElement("a");
+      a.href = r.public_url; a.textContent = "プロジェクトを開く";
+      $("link").appendChild(a);
+    }
+    $("progress").hidden = $("numbers").hidden = false;
+  }
+
+  async function poll() {
+    try {
+      const res = await fetch("api/status", { cache: "no-store" });
+      show(await res.json());
+    } catch (e) {
+      $("state").textContent = "サーバーに接続できません";
+      $("state").className = "state error";
+    }
+  }
+  poll();
+  setInterval(poll, 10000);
+})();
+</script>
+</body>
+</html>

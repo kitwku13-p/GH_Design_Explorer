@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web サーバの再起動が必要です – GH Design Explorer</title>
+<link rel="stylesheet" href="{{ asset('style.css') }}">
+</head>
+<body>
+<main class="restartpage">
+  <h1>アプリが更新されました</h1>
+  <p>この Web サーバは更新前のプログラムで動いているため、新しい画面を表示できません。再起動すると続きから使えます（データは消えません）。</p>
+  <p><button class="btn primary" id="restart" type="button">Web サーバを再起動する</button> <span id="msg" class="count"></span></p>
+  <p class="count">うまくいかない場合は、Rhino のパネルで［Web を起動 / 開く］を押すか、Web サーバのウィンドウを閉じて開き直してください。</p>
+</main>
+<script>
+document.getElementById("restart").addEventListener("click", async (e) => {
+  const msg = document.getElementById("msg");
+  e.target.disabled = true;
+  msg.textContent = "再起動しています…";
+  try {
+    const r = await fetch("/api/server/restart", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error);
+  } catch (err) {
+    if (err.message && !/fetch|network/i.test(err.message)) { msg.textContent = "再起動できません: " + err.message; e.target.disabled = false; return; }
+  }
+  // wait for the new server, then show the page again
+  for (let i = 0; i < 40; i++) {
+    await new Promise((res) => setTimeout(res, 500));
+    try {
+      const r = await fetch(location.href, { cache: "no-store" });
+      if (r.status !== 503 && r.ok) { location.reload(); return; }
+    } catch (err) { /* still restarting */ }
+  }
+  msg.textContent = "再起動に時間がかかっています。少し待ってから再読み込みしてください。";
+  e.target.disabled = false;
+});
+</script>
+</body>
+</html>

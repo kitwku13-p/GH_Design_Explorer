@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<title>{{ info.project_name or project }} マップ – GH Design Explorer（閲覧用）</title>
+{% include "_head.html" %}
+</head>
+<body>
+{% set page = 'map' %}
+{% include "_projhead.html" %}
+
+<main class="map" data-project="{{ project }}" data-configured="" data-context="{{ context_key }}">
+  <div class="toolbar maptools">
+    <label>X 軸 <select id="xsel" aria-label="X 軸"></select></label>
+    <label>Y 軸 <select id="ysel" aria-label="Y 軸"></select></label>
+    <label title="点の色で 3 つ目の評価指標を表します">色 <select id="csel" aria-label="点の色に使う評価指標"></select></label>
+    <span id="cwbox" class="paretodirs" hidden>
+      <label title="色の指標を重みにして回帰直線を引きます（重みは色の範囲で 0〜1）。ふつうの回帰直線と並べて表示します"><input type="checkbox" id="cweight"> 色で重みづけした回帰</label>
+      <select id="cwdir" aria-label="重みの向き"><option value="max">大きいほど重く</option><option value="min">小さいほど重く</option></select>
+    </span>
+    <label title="y = a + c·exp(−(x − x最小)/τ) を当てはめ、y が頭打ちになる（十分な）x を推定します。区間は 500 回のブートストラップによる 95% 信頼区間"><input type="checkbox" id="sat"> 飽和曲線</label>
+    <span id="satbox" class="paretodirs" hidden>
+      <label>伸びの <select id="satlvl" aria-label="飽和とみなす到達率"><option value="0.9">90%</option><option value="0.95">95%</option><option value="0.99">99%</option></select> に達する x</label>
+    </span>
+    <label title="どの指標でも他の案に負けていない案（トレードオフの最前線）を強調します"><input type="checkbox" id="pareto"> パレート解</label>
+    <span id="paretodirs" class="paretodirs" hidden>
+      <label>X は <select id="xdir" aria-label="X 軸の良い向き"><option value="max">大きいほど良い</option><option value="min">小さいほど良い</option></select></label>
+      <label>Y は <select id="ydir" aria-label="Y 軸の良い向き"><option value="max">大きいほど良い</option><option value="min">小さいほど良い</option></select></label>
+    </span>
+    <label title="「候補」の印を付けた案だけを、散布図・平行座標・統計・表に表示します（印はこのブラウザに保存）"><input type="checkbox" id="pickonly"> 候補だけ</label>
+    <label title="点にカーソルを合わせたときに出す画像の視点">プレビューの視点 <select id="vsel" aria-label="プレビューの視点"></select></label>
+    <span id="plotted" class="count"></span>
+    <span id="xycorr" class="count"></span>
+    <button id="compute" class="btn" hidden>評価指標を計算</button>
+  </div>
+
+  <div id="empty" class="mapempty" role="status"><p>データを読み込んでいます…（案が多いと数秒かかります）</p></div>
+
+  <div class="mapgrid" id="mapgrid" hidden>
+    <figure class="plotbox">
+      <svg id="plot" role="img" aria-labelledby="plotTitle"><title id="plotTitle">評価指標の散布図</title></svg>
+      <div id="tip" class="tip" role="tooltip" hidden></div>
+      <figcaption class="hint">点にカーソルを合わせるとプレビュー、クリックで右に詳細（コンタクトシートと同じ）を表示します。点が重なっている所は、続けてクリックすると下の案に切り替わります。</figcaption>
+    </figure>
+    {% include "_detail.html" %}
+  </div>
+
+  <section class="mpick" id="mpick" hidden>
+    <h2>平行座標・統計・相関に使う指標 <button type="button" class="btn sm" id="mpickreset">すべてを元の順に</button></h2>
+    <ol class="mpicklist" id="mpicklist"></ol>
+    <p class="hint">チェックを外した指標は表示しません。ドラッグ（または ← →）で順番を変えると、平行座標の軸と表の並びが変わります。</p>
+  </section>
+
+  <section class="pcpbox" id="pcpbox" hidden>
+    <h2>平行座標 <span class="count" id="pcpcount"></span> <button type="button" class="btn sm" id="pcpclear" hidden>絞り込みを解除</button></h2>
+    <div class="plotbox"><svg id="pcp" role="img" aria-labelledby="pcpTitle"><title id="pcpTitle">全評価指標の平行座標</title></svg></div>
+    <p class="hint">1 本の線が 1 案です。軸の上を縦にドラッグすると、その範囲の案だけを残します（複数の軸で組み合わせ可。軸をクリックで解除）。
+      残った案は散布図でも濃く表示されます。線をクリックするとその案を選びます。</p>
+  </section>
+
+  <section class="stats" id="stats" hidden>
+    <h2>統計</h2>
+    <div class="statwrap"><table id="stattable" class="stattable"></table></div>
+    <p class="hint">標準偏差・分散は標本（n − 1）で計算。変動係数 = 標準偏差 ÷ |平均| で、単位の違う指標のばらつきを比べる目安です。</p>
+    <div id="corrbox" hidden>
+      <h3>指標どうしの相関（ピアソンの r）</h3>
+      <div class="statwrap"><table id="corrtable" class="corrtable"></table></div>
+      <p class="hint">1 に近いほど一緒に増え、−1 に近いほど一方が増えるともう一方が減ります（トレードオフ）。セルを押すと、その組み合わせを散布図に表示します。</p>
+    </div>
+  </section>
+
+  <details class="tableview" id="tableview" hidden>
+    <summary>表で見る</summary>
+    <p><button type="button" class="btn sm" id="csvAll" title="全案のパラメータと評価指標を、表計算ソフトで開ける CSV で保存します">全案を CSV で保存</button></p>
+    <table id="ptable"><thead></thead><tbody></tbody></table>
+  </details>
+</main>
+
+<dialog id="computeDlg">
+  <form method="dialog">
+    <h2>評価指標を計算</h2>
+    <p>計算する指標を選んでください。まだ値のない案がある指標に、最初からチェックが入っています。</p>
+    <div id="computeList"></div>
+    <p class="muted">各案を Grasshopper で再計算するため、1 案数秒かかります。完了すると Rhino に通知が出ます。</p>
+    <div class="dlgbtns">
+      <button value="cancel" class="btn">キャンセル</button>
+      <button value="ok" class="btn primary">計算を開始</button>
+    </div>
+  </form>
+</dialog>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="{{ asset('data/points.js') }}"></script>
+<script src="{{ asset('assets/stats.js') }}"></script>
+<script src="{{ asset('assets/dpane.js') }}"></script>
+<script src="{{ asset('assets/map.js') }}"></script>
+<script src="{{ asset('assets/splitter.js') }}"></script>
+<script type="module">import "ghde/static"; import "ghde/sheet3d";</script>
+</body>
+</html>

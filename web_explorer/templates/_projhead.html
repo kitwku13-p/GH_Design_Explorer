@@ -1,0 +1,52 @@
+{# header of the project pages (contact sheet / map / comments): the same title and controls on each, so switching
+   pages does not move them; `page` names the current one #}
+<header class="bar sheetbar" data-project="{{ project }}">
+  <div class="title">
+    <a class="back" href="{{ url_for('project_list') }}" title="プロジェクト一覧">← 一覧</a>
+    {% if project != '_' %}
+    <h1><input id="titleEdit" class="titleedit" value="{{ info.project_name or project }}" maxlength="80" spellcheck="false"
+               aria-label="プロジェクト名（クリックして変更）" title="クリックして名前を変更（フォルダ: {{ folder }}）"></h1>
+    {% else %}
+    <h1 title="{{ folder }}">{{ info.project_name or project }}</h1>
+    {% endif %}
+    <span class="count">{{ total }} モデル{% if info.created %} · {{ info.created[:16] | replace('T', ' ') }}{% endif %}{% if info.status == 'running' %} · <b class="running">生成中</b>{% endif %}</span>
+  </div>
+  <div class="controls">
+    {% include "_nav.html" %}
+    {% if project != '_' %}
+    <span class="vsep" aria-hidden="true"></span>
+    <details class="more" id="sheetShare">
+      <summary class="btn" id="sheetShareSum" title="Web 公開・閲覧用フォルダの書き出し">共有 ▾</summary>
+      <div class="menu">
+        <button class="btn" id="sheetPublish" hidden title="Cloudflare Pages に閲覧用ページを公開し、URL で共有します（生成・計算が終わるたびに自動更新）">Web 公開</button>
+        <a class="btn" id="sheetPublicLink" hidden target="_blank" rel="noopener">公開ページを開く ↗</a>
+        <button class="btn" id="sheetExport" title="サーバ不要で開ける閲覧用フォルダ（3D・マップ付き）を作り、Google ドライブ等で共有できるようにします">閲覧用に書き出す</button>
+      </div>
+    </details>
+    <details class="more" id="sheetMore">
+      <summary class="btn" title="フォルダ・レビューのファイル・削除">その他 ▾</summary>
+      <div class="menu">
+        <button class="btn" id="sheetFolder">フォルダを開く</button>
+        <span class="menusep" id="sheetMoreReviews"></span>
+        <button class="btn danger" id="sheetDelete" data-name="{{ info.project_name or project }}" data-count="{{ total }}">プロジェクトを削除…</button>
+      </div>
+    </details>
+    {% endif %}
+    <span id="bridge" class="bridge" title="Rhino Bridge">Rhino: 確認中…</span>
+  </div>
+  {% if page == 'sheet' %}{% include "_sheettools.html" %}{% elif page == 'comments' %}<div class="toolbar rvtools"></div>{% endif %}
+</header>
+{% if project != '_' %}
+<dialog id="pubDlg">
+  <form method="dialog">
+    <h2>Web 公開中です</h2>
+    <p>最新の内容で今すぐ更新するか、公開を停止できます。生成・計算が終わるたびに自動でも更新されます。</p>
+    <p class="muted">公開を停止すると公開サイトから削除されます（ローカルのデータはそのままです）。</p>
+    <div class="dlgbtns">
+      <button value="cancel" class="btn">キャンセル</button>
+      <button value="stop" class="btn danger">公開を停止</button>
+      <button value="update" class="btn primary" autofocus>今すぐ更新</button>
+    </div>
+  </form>
+</dialog>
+{% endif %}

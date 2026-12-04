@@ -1,0 +1,3 @@
+<nav class="seg sharenav" aria-label="ページ">
+  <a href="{{ url_for('sheet', project=project) }}"{% if page == 'sheet' %} class="on" aria-current="page"{% endif %}>コンタクトシート</a><a href="{{ url_for('metric_map', project=project) }}"{% if page == 'map' %} class="on" aria-current="page"{% endif %}>マップ</a>{% if project != '_' %}<a href="{{ url_for('comment_list', project=project) }}"{% if page == 'comments' %} class="on" aria-current="page"{% endif %}>コメント一覧</a>{% endif %}
+</nav>

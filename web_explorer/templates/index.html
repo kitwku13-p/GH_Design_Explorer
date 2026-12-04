@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ info.project_name or project }} – GH Design Explorer</title>
+<link rel="stylesheet" href="{{ asset('style.css') }}">
+{% if has3d %}<script type="importmap">{"imports": {"three": "{{ asset('vendor/three.module.min.js') }}", "ghde/orbit": "{{ asset('vendor/OrbitControls.js') }}", "ghde/lib3d": "{{ asset('lib3d.js') }}"}}</script>{% endif %}
+</head>
+<body>
+{% set page = 'sheet' %}{% include "_projhead.html" %}
+
+<div class="explorer">
+<main class="sheet" data-project="{{ project }}" data-context="{{ context_url }}">
+  {% if not models %}
+  <p class="empty">このプロジェクトにはまだモデルがありません。生成中の場合は、しばらくしてから再読み込みしてください。</p>
+  {% endif %}
+
+  {% for m in models %}
+  <article class="mcard" id="{{ m.id }}"{% if m._mesh_url %} data-mesh="{{ m._mesh_url }}" data-view3d='{{ m._view3d | tojson }}'{% endif %} data-values='{{ {"p": m.seeds or {}, "m": m.metrics or {}} | tojson }}'>
+    <div class="mside">
+      <header class="mhead">
+        <h2 class="mid">{{ m.id }}</h2>
+        <span class="sub">{{ m.created[:16] | replace('T', ' ') }}</span>
+        <span class="mactions">
+          {% if m._mesh_url %}<a class="btn sm" href="{{ url_for('viewer', project=project, model_id=m.id) }}" title="全画面の 3D ビューアで開く">3D 全画面 ↗</a>{% endif %}
+          {% if views %}<button class="btn sm primary apply-btn" data-model="{{ m.id }}" data-view="{{ views[0][0] }}" title="このモデルを Rhino / Grasshopper に適用">Rhino に適用</button>{% endif %}
+        </span>
+      </header>
+      <div class="facts">
+        <dl>
+          <dt class="fh">パラメータ</dt><dd class="fh"></dd>
+          {% for n in seed_names %}<dt>{{ n }}</dt><dd>{{ m.seeds.get(n, '–') }}</dd>{% endfor %}
+        </dl>
+        {% if m.metrics %}
+        <dl>
+          <dt class="fh">評価指標</dt><dd class="fh"></dd>
+          {% for n, v in m.metrics.items() %}{% if v is number %}<dt>{{ n }}</dt><dd>{{ v | num }}</dd>{% endif %}{% endfor %}
+        </dl>
+        {% endif %}
+      </div>
+      {% if m.gh_errors %}<div class="warn">GH エラー {{ m.gh_errors | length }}</div>{% endif %}
+      <div class="strip" style="--n: {{ views | length or 1 }}">
+        {% for v, label in views %}
+          {% set img = m.images.get(v) %}
+          {% if img %}
+          <button class="cell" data-key="v:{{ v }}" data-model="{{ m.id }}" data-view="{{ v }}" title="{{ m.id }} / {{ label }}（クリック: 右に大きく表示 / ダブルクリック: Rhino に適用）">
+            <img loading="lazy" src="{{ url_for('image', project=project, model_id=m.id, name=img) }}" alt="{{ m.id }} {{ label }}">
+            <span class="tag">{{ label }}</span>
+          </button>
+          {% else %}
+          <div class="cell missing" data-key="v:{{ v }}">{% if m.capture_errors and m.capture_errors.get(v) %}撮影失敗{% else %}–{% endif %}<span class="tag">{{ label }}</span></div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</main>
+{% if models %}{% include "_detail.html" %}{% endif %}
+</div>
+
+
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="{{ asset('app.js') }}"></script>
+<script src="{{ asset('sheet.js') }}"></script>
+<script src="{{ asset('splitter.js') }}"></script>
+{% if project != '_' %}<script src="{{ asset('review.js') }}"></script>{% endif %}
+{% if has3d %}<script type="module" src="{{ asset('sheet3d.js') }}"></script>{% endif %}
+</body>
+</html>

@@ -1,0 +1,21 @@
+{# the selected model, large: filled by sheet.js from the clicked card, or by dpane.js on the map and the comment list
+   (also used by the read-only export) #}
+{% set any3d = has3d or page in ('map', 'comments') %}
+<aside class="dpane" id="dpane" aria-label="選択中の案">
+  <div class="dhead"></div>
+  <div class="dview">
+    <img class="dimg" alt="" hidden>
+    {% if any3d %}<div class="d3d" hidden title="ドラッグ: 回転 / 右ドラッグ: 移動 / ホイール: ズーム / ダブルクリック: 撮影時の向き"><span class="s3d"></span></div>{% endif %}
+    <span class="dmissing" hidden></span>
+  </div>
+  <div class="dbar">
+    <div class="seg" role="group" aria-label="大きく表示する視点" id="dtabs">
+      {#- the sheet's tabs come from its rows; on the map and the comment list dpane.js adds them (both sides alike) #}
+      {%- if page not in ('map', 'comments') %}{% if has3d %}<button type="button" data-key="3d">3D</button>{% endif -%}
+      {%- for v, label in views %}<button type="button" data-key="v:{{ v }}">{{ label }}</button>{% endfor %}{% endif -%}
+    </div>
+    {% if any3d %}<label class="field" title="別の案を選んでも、回した 3D の向きをそのまま使います（オフ: 案ごとに撮影時の向き）"><input type="checkbox" id="sync3d"> 3D の向きを保つ</label>{% endif %}
+  </div>
+  <div class="dfacts"></div>
+  <p class="dhelp">クリック: 選択{% if exported is not defined %} · ダブルクリック: Rhino に適用{% endif %} · ↑↓: 前後の案</p>
+</aside>

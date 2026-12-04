@@ -1,0 +1,4 @@
+<nav class="seg sharenav" aria-label="ページ">
+  <a href="index.html"{% if page == 'sheet' %} class="on" aria-current="page"{% endif %}>コンタクトシート</a><a href="map.html"{% if page == 'map' %} class="on" aria-current="page"{% endif %}>マップ</a><a href="comments.html"{% if page == 'comments' %} class="on" aria-current="page"{% endif %}>コメント一覧</a>
+</nav>
+<span class="readonly" title="{{ exported }} に{{ '公開' if web else '書き出し' }}。Rhino への適用はできません">{{ "公開版" if web else "閲覧用" }}</span>

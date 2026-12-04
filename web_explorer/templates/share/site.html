@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>GH Design Explorer</title>
+<link rel="stylesheet" href="{{ asset('assets/style.css') }}">
+</head>
+<body>
+{# the published site's project list: the local list (projects.html) without its editing parts - filter / sort,
+   grid / list view, a click shows the summary (embedded below), a double click opens (projects.js) #}
+<header class="bar">
+  <div class="title">
+    <h1>GH Design Explorer</h1>
+    <span class="count">公開中のプロジェクト {{ projects | length }} 件 · 更新 {{ updated }}</span>
+  </div>
+  <div class="controls">
+    <a class="btn" href="status.html">生成の進捗</a>
+    <span class="readonly" title="閲覧専用のページです。Rhino への適用やプロジェクトの編集はできません">公開版</span>
+  </div>
+</header>
+
+{% if projects %}
+<div class="toolbar">
+  <input id="q" type="search" placeholder="名前・メモで絞り込み" aria-label="名前・メモで絞り込み">
+  <select id="sort" aria-label="並べ替え">
+    <option value="new">新しい順</option>
+    <option value="old">古い順</option>
+    <option value="name">名前順</option>
+    <option value="count">モデル数順</option>
+  </select>
+  <span class="spacer"></span>
+  <div class="seg viewseg" role="group" aria-label="表示">
+    <button type="button" data-view="grid" title="グリッド表示" aria-label="グリッド表示"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"/></svg></button><button type="button" data-view="rows" title="リスト表示" aria-label="リスト表示"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12M2 8h12M2 13h12"/></svg></button>
+  </div>
+</div>
+{% else %}
+<p class="empty" style="padding: 16px">公開中のプロジェクトはありません。</p>
+{% endif %}
+
+<div class="pbody">
+<ul class="plist" id="plist">
+  {% if projects %}
+  <li class="phead" aria-hidden="true">
+    <span></span><span></span><button type="button" data-sort="name">名前</button><button type="button" data-sort="count">モデル数</button>
+    <button type="button" data-sort="new">作成日時</button><span></span><span>メモ</span><span></span>
+  </li>
+  {% endif %}
+  {% for p in projects %}
+  <li class="pitem" data-id="{{ p.slug }}" data-name="{{ p.name }}" data-memo="{{ p.memo or '' }}"
+      data-created="{{ p.created or '' }}" data-count="{{ p.models }}">
+    <div class="pcard">
+      <a class="plink" href="{{ p.slug }}/">
+        {% if p.thumb %}<img class="thumb" loading="lazy" alt="" src="{{ p.thumb }}">{% else %}<span class="thumb"></span>{% endif %}
+      </a>
+      <div class="pinfo">
+        <a class="pname" href="{{ p.slug }}/">{{ p.name }}</a>
+        <div class="pmeta prow"><span class="pcount">{{ p.models }} モデル</span>{% if p.created %}<span class="pdate">{{ p.created[:16] | replace('T', ' ') }}</span>{% endif %}<span class="pstatus"></span></div>
+        {% if p.memo %}<div class="pmemo">{{ p.memo }}</div>{% endif %}
+        <div class="pactions">
+          <a class="btn sm" href="{{ p.slug }}/map.html">マップ</a>
+        </div>
+      </div>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% if projects %}
+<aside class="pdetail" id="pdetail" hidden aria-label="プロジェクトの概要" aria-live="polite"></aside>
+{% endif %}
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script>window.GHDE_SUMMARIES = {{ summaries | tojson }};</script>
+<script src="{{ asset('assets/projects.js') }}"></script>
+<script src="{{ asset('assets/splitter.js') }}"></script>
+</body>
+</html>

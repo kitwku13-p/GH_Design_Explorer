@@ -1,0 +1,4 @@
+# analysis/height_vae.py only (not in CI, not in the installer). On Windows the PyPI torch wheel is the CPU build:
+#   py -m pip install -r analysis/requirements-vae.txt
+-r requirements.txt
+torch==2.15.0

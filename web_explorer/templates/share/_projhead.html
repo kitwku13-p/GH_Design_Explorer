@@ -1,0 +1,11 @@
+{# header of the exported / published project pages: the local header (templates/_projhead.html) without its
+   editing, sharing and Rhino parts; `page` names the current one #}
+<header class="bar sheetbar">
+  <div class="title">
+    {% if web %}<a class="back" href="../" title="公開プロジェクト一覧">← 一覧</a>{% endif %}
+    <h1>{{ info.project_name or project }}</h1>
+    <span class="count">{{ total }} モデル{% if info.created %} · {{ info.created[:16] | replace('T', ' ') }}{% endif %}</span>
+  </div>
+  <div class="controls">{% include "_nav.html" %}</div>
+  {% if page == 'sheet' %}{% include "_sheettools.html" %}{% elif page == 'comments' %}<div class="toolbar rvtools"></div>{% endif %}
+</header>

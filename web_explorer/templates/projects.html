@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projects – GH Design Explorer</title>
+<link rel="stylesheet" href="{{ asset('style.css') }}">
+</head>
+<body>
+<header class="bar">
+  <div class="title">
+    <h1>GH Design Explorer <span class="count" title="この GH Design Explorer の版">v{{ version }}</span></h1>
+    <span class="count">{{ projects | length }} プロジェクト</span>
+    <span class="path oneline" title="出力先フォルダ: {{ root }}">{{ root }}</span>
+  </div>
+  <div class="controls">
+    <span id="bridge" class="bridge" title="Rhino Bridge">Rhino: 確認中…</span>
+  </div>
+</header>
+
+{% if not projects %}
+<p class="empty" style="padding: 16px">出力先フォルダにプロジェクトがありません。Rhino のパネルで［生成開始］すると、ここにプロジェクトが追加されます。</p>
+{% else %}
+<div class="toolbar">
+  <input id="q" type="search" placeholder="名前・メモで絞り込み" aria-label="名前・メモで絞り込み">
+  <select id="sort" aria-label="並べ替え">
+    <option value="new">新しい順</option>
+    <option value="old">古い順</option>
+    <option value="name">名前順</option>
+    <option value="count">モデル数順</option>
+  </select>
+  <label class="selall"><input id="selall" type="checkbox"> すべて選択</label>
+  <button id="delsel" class="btn danger" disabled>選択を削除</button>
+  <span class="spacer"></span>
+  <div class="seg viewseg" role="group" aria-label="表示">
+    <button type="button" data-view="grid" title="グリッド表示" aria-label="グリッド表示"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"/></svg></button><button type="button" data-view="rows" title="リスト表示" aria-label="リスト表示"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12M2 8h12M2 13h12"/></svg></button>
+  </div>
+</div>
+{% endif %}
+
+<div class="pbody">
+<ul class="plist" id="plist">
+  {% if projects %}
+  <li class="phead" aria-hidden="true">
+    <span></span><span></span><button type="button" data-sort="name">名前</button><button type="button" data-sort="count">モデル数</button>
+    <button type="button" data-sort="new">作成日時</button><span>状態</span><span>メモ</span><span></span>
+  </li>
+  {% endif %}
+  {% for p in projects %}
+  <li class="pitem" data-id="{{ p.id }}" data-name="{{ p.name }}" data-memo="{{ p.memo }}"
+      data-created="{{ p.created or '' }}" data-count="{{ p.count }}" data-status="{{ p.status or '' }}"
+      {% if p.legacy %}data-legacy="1"{% endif %}>
+    <div class="pcard">
+      {% if not p.legacy %}<input class="psel" type="checkbox" aria-label="{{ p.name }} を選択">{% endif %}
+      <a class="plink" href="{{ url_for('sheet', project=p.id) }}">
+        {% if p.first %}
+        <img class="thumb" loading="lazy" alt="" src="{{ url_for('api_first_image', project=p.id) }}">
+        {% else %}
+        <span class="thumb"></span>
+        {% endif %}
+      </a>
+      <div class="pinfo">
+        <a class="pname" href="{{ url_for('sheet', project=p.id) }}">{{ p.name }}</a>
+        <div class="pmeta prow"><span class="pcount">{{ p.count }} モデル</span>{% if p.created %}<span class="pdate">{{ p.created[:16] | replace('T', ' ') }}</span>{% endif %}<span class="pstatus">{% if p.status == 'running' %}<b class="running">生成中</b>{% elif p.status == 'stopped' %}停止{% elif p.status == 'error' %}<b class="err">エラー</b>{% endif %}</span></div>
+        <div class="pmeta pid">{{ p.id }}</div>
+        {% if p.memo %}<div class="pmemo">{{ p.memo }}</div>{% endif %}
+        {% if not p.legacy %}
+        <div class="pactions">
+          <a class="btn sm" href="{{ url_for('metric_map', project=p.id) }}">マップ</a>
+          <details class="more">
+            <summary class="btn sm" title="名前変更・メモ・フォルダ・削除" aria-label="{{ p.name }} のその他の操作">…</summary>
+            <div class="menu">
+              <button class="btn" data-act="rename">名前を変更…</button>
+              <button class="btn" data-act="memo">メモを編集…</button>
+              <button class="btn" data-act="folder">フォルダを開く</button>
+              <span class="menusep"></span>
+              <button class="btn danger" data-act="delete">削除…</button>
+            </div>
+          </details>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% if projects %}
+<aside class="pdetail" id="pdetail" hidden aria-label="プロジェクトの概要" aria-live="polite"></aside>
+{% endif %}
+</div>
+
+<dialog id="dlg">
+  <form method="dialog" id="dlgform">
+    <h2 id="dlgtitle"></h2>
+    <div id="dlgbody"></div>
+    <div class="dlgbtns">
+      <button type="button" id="dlgcancel" class="btn">キャンセル</button>
+      <button value="ok" id="dlgok" class="btn primary">OK</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="{{ asset('app.js') }}"></script>
+<script src="{{ asset('projects.js') }}"></script>
+<script src="{{ asset('splitter.js') }}"></script>
+</body>
+</html>

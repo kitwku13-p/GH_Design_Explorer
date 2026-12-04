@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<title>3D – {{ info.project_name or project }} – GH Design Explorer（閲覧用）</title>
+{% include "_head.html" %}
+</head>
+<body class="viewer-page">
+{% set page = 'viewer' %}
+<header class="bar">
+  <div class="title">
+    <a class="back" href="index.html" title="コンタクトシート">← シート</a>
+    <h1><span id="mid"></span> <span class="count">{{ info.project_name or project }}</span></h1>
+  </div>
+  <div class="controls">
+    <button class="btn" id="prev" title="前のモデル（←）">← 前</button>
+    <button class="btn" id="next" title="次のモデル（→）">次 →</button>
+    {% include "_nav.html" %}
+  </div>
+</header>
+
+<main class="viewer" data-project="{{ project }}" data-model="" data-context="{{ context_key }}">
+  <div class="stage" id="stage" role="img" aria-label="3D モデル（ドラッグで回転、ホイールでズーム、右ドラッグで移動）">
+    <div class="vtools">
+      <div class="vgroup" id="views" aria-label="視点"></div>
+      <div class="vgroup">
+        <label><input type="checkbox" id="tContext" checked> 敷地</label>
+        <label><input type="checkbox" id="tEdges" checked> エッジ</label>
+        <label><input type="checkbox" id="tWire"> ワイヤー</label>
+      </div>
+      <div class="vgroup parts3d" id="parts" aria-label="表示する形状" hidden></div>
+    </div>
+    <div class="vstatus" id="vstatus">読み込み中…</div>
+    <div class="vempty" id="vempty" hidden></div>
+    <div class="vhelp">ドラッグ: 回転 / 右ドラッグ: 移動 / ホイール: ズーム / F: 全体表示 / ← →: 前後のモデル</div>
+  </div>
+  <aside class="detail" id="vdetail"><p class="muted" role="status">案のデータを読み込んでいます…</p></aside>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="{{ asset('data/points.js') }}"></script>
+<script src="{{ asset('assets/splitter.js') }}"></script>
+<script type="module">import "ghde/static"; import "ghde/viewer";</script>
+</body>
+</html>

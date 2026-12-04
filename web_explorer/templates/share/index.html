@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<title>{{ info.project_name or project }} – GH Design Explorer（閲覧用）</title>
+{% include "_head.html" %}
+</head>
+<body>
+{% set page = 'sheet' %}
+{% include "_projhead.html" %}
+
+<div class="explorer">
+<main class="sheet" data-project="{{ project }}" data-context="{{ context_key }}">
+  {% if not models %}
+  <p class="empty">このプロジェクトにはまだモデルがありません。</p>
+  {% endif %}
+  {% for m in models %}
+  <article class="mcard" id="{{ m.id }}"{% if m._mesh_url %} data-mesh="{{ m._mesh_url }}" data-view3d='{{ m._view3d | tojson }}'{% endif %} data-values='{{ {"p": m.seeds or {}, "m": m.metrics or {}} | tojson }}'>
+    <div class="mside">
+      <header class="mhead">
+        <h2 class="mid">{{ m.id }}</h2>
+        <span class="sub">{{ (m.created or '')[:16] | replace('T', ' ') }}</span>
+        <span class="mactions">
+          {% if m._mesh_url %}<a class="btn sm" href="viewer.html?m={{ m.id }}" title="全画面の 3D ビューアで開く">3D 全画面 ↗</a>{% endif %}
+        </span>
+      </header>
+      <div class="facts">
+        <dl>
+          <dt class="fh">パラメータ</dt><dd class="fh"></dd>
+          {% for n in seed_names %}<dt>{{ n }}</dt><dd>{{ m.seeds.get(n, '–') }}</dd>{% endfor %}
+        </dl>
+        {% if m.metrics %}
+        <dl>
+          <dt class="fh">評価指標</dt><dd class="fh"></dd>
+          {% for n, v in m.metrics.items() %}{% if v is number %}<dt>{{ n }}</dt><dd>{{ v | num }}</dd>{% endif %}{% endfor %}
+        </dl>
+        {% endif %}
+      </div>
+      <div class="strip" style="--n: {{ views | length or 1 }}">
+        {% for v, label in views %}
+          {% set img = m._images.get(v) %}
+          {% if img %}
+          <button class="cell" type="button" data-key="v:{{ v }}" data-model="{{ m.id }}" data-view="{{ v }}" title="{{ m.id }} / {{ label }}（クリックで右に大きく表示）">
+            <img loading="lazy" src="{{ img }}" alt="{{ m.id }} {{ label }}">
+            <span class="tag">{{ label }}</span>
+          </button>
+          {% else %}
+          <div class="cell missing" data-key="v:{{ v }}">–<span class="tag">{{ label }}</span></div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</main>
+{% if models %}{% include "_detail.html" %}{% endif %}
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="{{ asset('assets/sheet.js') }}"></script>
+<script src="{{ asset('data/reviews.js') }}"></script>
+<script src="{{ asset('assets/review.js') }}"></script>
+<script src="{{ asset('assets/splitter.js') }}"></script>
+{% if has3d %}<script type="module">import "ghde/static"; import "ghde/sheet3d";</script>{% endif %}
+</body>
+</html>

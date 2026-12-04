@@ -1,0 +1,36 @@
+{# contact sheet toolbar: sort / filter run in the browser (sheet.js); review.js adds its own options #}
+<div class="toolbar sheettools">
+  <label class="field">並べ替え
+    <select id="sortSel">
+      <option value="">新しい順</option>
+      <option value="old">古い順</option>
+      <option value="pick">候補を先に</option>
+      {%- if sheet_metrics %}
+      <optgroup label="評価指標">
+        {%- for n in sheet_metrics %}<option value="desc:m:{{ n }}">{{ n }} 大きい順</option><option value="asc:m:{{ n }}">{{ n }} 小さい順</option>{% endfor %}
+      </optgroup>
+      {%- endif %}
+      {%- if seed_names %}
+      <optgroup label="パラメータ">
+        {%- for n in seed_names %}<option value="desc:p:{{ n }}">{{ n }} 大きい順</option><option value="asc:p:{{ n }}">{{ n }} 小さい順</option>{% endfor %}
+      </optgroup>
+      {%- endif %}
+    </select>
+  </label>
+  <label class="field">絞り込み
+    <select id="fltKey">
+      <option value="">なし</option>
+      {%- if sheet_metrics %}<optgroup label="評価指標">{% for n in sheet_metrics %}<option value="m:{{ n }}">{{ n }}</option>{% endfor %}</optgroup>{% endif %}
+      {%- if seed_names %}<optgroup label="パラメータ">{% for n in seed_names %}<option value="p:{{ n }}">{{ n }}</option>{% endfor %}</optgroup>{% endif %}
+    </select>
+  </label>
+  <span class="fltrange" id="fltRange" hidden>
+    <input type="number" id="fltMin" step="any" placeholder="下限" aria-label="下限">
+    <span aria-hidden="true">〜</span>
+    <input type="number" id="fltMax" step="any" placeholder="上限" aria-label="上限">
+    <button type="button" class="btn sm" id="fltClear">解除</button>
+  </span>
+  <label class="field" title="「候補」の印を付けた案だけを表示します（印はこのブラウザに保存）"><input type="checkbox" id="pickOnly"> 候補だけ</label>
+  <button type="button" class="btn sm" id="cmpBtn" disabled title="候補の案を横に並べて比べます。印刷や PDF 保存もできます">候補を比較</button>
+  <span class="count" id="shownCount" aria-live="polite"></span>
+</div>

@@ -1,0 +1,60 @@
+{
+  "data_dir": "data",
+  "project_name": "project",
+  "log_dir": "logs",
+  "web": {
+    "host": "127.0.0.1",
+    "port": 5000,
+    "python": "",
+    "autostart": true
+  },
+  "capture": {
+    "width": 800,
+    "height": 600,
+    "format": "png",
+    "view": null,
+    "display_mode": null,
+    "margin": 0.9,
+    "mesh": true,
+    "mesh_max_faces": 80000,
+    "context": true
+  },
+  "generation": {
+    "count": 10,
+    "mode": "random",
+    "start": 1,
+    "rng_seed": null,
+    "vary": null,
+    "allow_duplicates": false,
+    "restore_after": true
+  },
+  "bridge": {
+    "host": "127.0.0.1",
+    "port": 8710,
+    "ui_timeout_sec": 180
+  },
+  "gh_document": null,
+  "seed_params": [],
+  "metrics": [],
+  "restore_scope": "all_sliders",
+  "views": {
+    "iso": {"label": "ISO", "direction": [-1, 1, -1], "up": [0, 0, 1]},
+    "top": {"label": "TOP", "direction": [0, 0, -1], "up": [0, 1, 0]},
+    "front": {"label": "FRONT", "direction": [0, 1, 0], "up": [0, 0, 1]},
+    "right": {"label": "RIGHT", "direction": [-1, 0, 0], "up": [0, 0, 1]}
+  },
+  "view_order": ["iso", "top", "front", "right"],
+  "notify": {
+    "rhino_popup": true,
+    "windows": true,
+    "sound": true,
+    "webhook_kind": "none",
+    "webhook_url": ""
+  },
+  "publish": {
+    "enabled": false,
+    "account_id": "",
+    "pages_project": "",
+    "auto_new": false
+  }
+}
